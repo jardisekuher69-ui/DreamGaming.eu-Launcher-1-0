@@ -61,7 +61,23 @@ foreach ($grp in @(@{ name = "base"; list = $cfg.base }, @{ name = "mods"; list 
     $rel = "$($grp.name)/$($p.id).zip"
     $dest = Join-Path $out $rel
     try {
-      Get-File $p.url $dest
+      if ($p.github) {
+        # balicek z GitHub Releases (CLEO, Mod Loader): najde zip a rozbali ho tak, aby root_file byl v koreni
+        $rel_api = "https://api.github.com/repos/$($p.github)/releases/" + $(if ($p.tag) { "tags/$($p.tag)" } else { "latest" })
+        $r = Invoke-RestMethod -Uri $rel_api -Headers @{ "User-Agent" = "DreamGaming-Launcher-Build" }
+        $asset = $r.assets | Where-Object { $_.name -like "*$($p.asset)" } | Select-Object -First 1
+        if (-not $asset) { throw "v release $($r.tag_name) neni soubor $($p.asset)" }
+        $raw = Join-Path $tmp "$($p.id)_raw.zip"
+        Get-File $asset.browser_download_url $raw
+        $rx = Join-Path $tmp "$($p.id)_x"
+        Expand-Archive $raw -DestinationPath $rx -Force
+        $rf = Get-ChildItem $rx -Recurse -File -Filter $p.root_file | Select-Object -First 1
+        if (-not $rf) { throw "v archivu chybi $($p.root_file)" }
+        Compress-Archive -Path (Join-Path $rf.DirectoryName "*") -DestinationPath $dest -Force
+        Write-Host "  $($p.id): $($asset.name) z $($r.tag_name)"
+      } else {
+        Get-File $p.url $dest
+      }
       if ($p.sha256 -and ((Sha $dest) -ne $p.sha256.ToLower())) { throw "nesedi kontrolni soucet (SHA256)" }
       if ($grp.name -eq "base") { $manifest.base[$p.id] = $p.version } else { $manifest.mods[$p.id] = $p.version }
       Add-Sha $rel
