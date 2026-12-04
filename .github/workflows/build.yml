@@ -1,0 +1,41 @@
+# Sestaveni DreamGaming Launcheru (soubory jsou ve slozce dreamgaming-launcher)
+name: Sestaveni launcheru
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: dreamgaming-launcher
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: dreamgaming-launcher/src-tauri
+
+      - name: Soubory do instalatoru (SA-MP, open.mp, zimni mod)
+        shell: pwsh
+        run: ./tools/prepare-bundle.ps1
+
+      - name: Instalace balicku
+        run: npm install
+
+      - name: Sestaveni
+        run: npm run tauri build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DreamGaming-Launcher-setup
+          path: dreamgaming-launcher/src-tauri/target/release/bundle/nsis/*.exe
