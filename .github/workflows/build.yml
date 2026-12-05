@@ -1,13 +1,17 @@
 # Sestaveni DreamGaming Launcheru (soubory jsou ve slozce dreamgaming-launcher)
+# - kazdy push: sestavi instalator (Actions -> Artifacts)
+# - tag v* (napr. v2.1.0): navic ho zverejni v Releases jako DreamGaming_Launcher_setup.exe
+#   -> launchery hracu si ho stahnou samy (automaticka aktualizace)
 name: Sestaveni launcheru
 
 on:
   push:
     branches: [main, master]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -31,13 +35,7 @@ jobs:
         with:
           workspaces: dreamgaming-launcher/src-tauri
 
-      - name: Zimni mod z Release (funguje i u soukromeho repozitare)
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release download zima --repo ${{ github.repository }} --pattern "dg_zima_*.zip" --dir .bundle-cache --clobber
-
-      - name: Soubory do instalatoru (SA-MP, open.mp, zimni mod)
+      - name: Soubory do instalatoru (SA-MP a open.mp klient)
         shell: pwsh
         run: ./tools/prepare-bundle.ps1
 
@@ -47,7 +45,33 @@ jobs:
       - name: Sestaveni
         run: npm run tauri build -- --target i686-pc-windows-msvc
 
+      - name: Instalator a kontrolni soucet (sha256)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          $exe = Get-ChildItem src-tauri/target/i686-pc-windows-msvc/release/bundle/nsis/*.exe | Select-Object -First 1
+          Copy-Item $exe.FullName release/DreamGaming_Launcher_setup.exe
+          $sha = (Get-FileHash release/DreamGaming_Launcher_setup.exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path release/sha256.txt -Value $sha -NoNewline
+          "## DreamGaming Launcher" >> $env:GITHUB_STEP_SUMMARY
+          "sha256 do launcher.json na webu:" >> $env:GITHUB_STEP_SUMMARY
+          '```' >> $env:GITHUB_STEP_SUMMARY
+          $sha >> $env:GITHUB_STEP_SUMMARY
+          '```' >> $env:GITHUB_STEP_SUMMARY
+
       - uses: actions/upload-artifact@v4
         with:
           name: DreamGaming-Launcher-setup
-          path: dreamgaming-launcher/src-tauri/target/i686-pc-windows-msvc/release/bundle/nsis/*.exe
+          path: |
+            dreamgaming-launcher/release/DreamGaming_Launcher_setup.exe
+            dreamgaming-launcher/release/sha256.txt
+
+      - name: Zverejneni v Releases (jen pro tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: DreamGaming Launcher ${{ github.ref_name }}
+          files: |
+            dreamgaming-launcher/release/DreamGaming_Launcher_setup.exe
+            dreamgaming-launcher/release/sha256.txt
+
