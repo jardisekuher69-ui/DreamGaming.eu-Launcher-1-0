@@ -25,9 +25,8 @@ jobs:
         run: |
           $conf = Get-ChildItem -Recurse -Filter tauri.conf.json -File | Where-Object { $_.Directory.Name -eq 'src-tauri' -and $_.FullName -notmatch 'node_modules|target' } | Select-Object -First 1
           if (-not $conf) { throw "V repozitari neni slozka launcheru (src-tauri/tauri.conf.json chybi) - nahraj obsah zipu znovu." }
-          $dir = Resolve-Path -Relative $conf.Directory.Parent.FullName
-          $dir = $dir -replace '^\.[\\/]', '' -replace '\\', '/'
-          if ($dir -eq '.' -or $dir -eq '') { $dir = '.' }
+          $dir = [System.IO.Path]::GetRelativePath((Get-Location).Path, $conf.Directory.Parent.FullName) -replace '\\', '/'
+          if ($dir -eq '') { $dir = '.' }
           if (-not (Test-Path "$dir/tools/prepare-bundle.ps1")) { throw "Ve slozce $dir chybi tools/prepare-bundle.ps1 - nahraj i slozku tools ze zipu." }
           "APP_DIR=$dir" >> $env:GITHUB_ENV
           "Slozka launcheru: $dir"
@@ -73,12 +72,18 @@ jobs:
           $sha >> $env:GITHUB_STEP_SUMMARY
           '```' >> $env:GITHUB_STEP_SUMMARY
 
+      - name: Cesta k instalatoru
+        shell: pwsh
+        run: |
+          $r = if ('${{ env.APP_DIR }}' -eq '.') { 'release' } else { '${{ env.APP_DIR }}/release' }
+          "REL_DIR=$r" >> $env:GITHUB_ENV
+
       - uses: actions/upload-artifact@v4
         with:
           name: DreamGaming-Launcher-setup
           path: |
-            ${{ env.APP_DIR }}/release/DreamGaming_Launcher_setup.exe
-            ${{ env.APP_DIR }}/release/sha256.txt
+            ${{ env.REL_DIR }}/DreamGaming_Launcher_setup.exe
+            ${{ env.REL_DIR }}/sha256.txt
 
       - name: Zverejneni v Releases (jen pro tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -86,5 +91,5 @@ jobs:
         with:
           name: DreamGaming Launcher ${{ github.ref_name }}
           files: |
-            ${{ env.APP_DIR }}/release/DreamGaming_Launcher_setup.exe
-            ${{ env.APP_DIR }}/release/sha256.txt
+            ${{ env.REL_DIR }}/DreamGaming_Launcher_setup.exe
+            ${{ env.REL_DIR }}/sha256.txt
