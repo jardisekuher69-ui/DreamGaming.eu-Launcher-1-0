@@ -23,7 +23,7 @@ jobs:
       - name: Hledani slozky launcheru
         shell: pwsh
         run: |
-          $conf = Get-ChildItem -Recurse -Filter tauri.conf.json -File | Where-Object { $_.Directory.Name -eq 'src-tauri' -and $_.FullName -notmatch 'node_modules|target' } | Select-Object -First 1
+          $conf = Get-ChildItem -Recurse -Filter tauri.conf.json -File | Where-Object { $_.Directory.Name -eq 'src-tauri' -and $_.FullName -notmatch 'node_modules|target|[\\/]installer[\\/]' } | Select-Object -First 1
           if (-not $conf) { throw "V repozitari neni slozka launcheru (src-tauri/tauri.conf.json chybi) - nahraj obsah zipu znovu." }
           $dir = [System.IO.Path]::GetRelativePath((Get-Location).Path, $conf.Directory.Parent.FullName) -replace '\\', '/'
           if ($dir -eq '') { $dir = '.' }
@@ -42,7 +42,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: ${{ env.APP_DIR }}/src-tauri
+          workspaces: |
+            ${{ env.APP_DIR }}/src-tauri
+            ${{ env.APP_DIR }}/installer/src-tauri
 
       - name: Soubory do instalatoru (SA-MP a open.mp klient)
         working-directory: ${{ env.APP_DIR }}
@@ -57,12 +59,30 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         run: npm run tauri build -- --target i686-pc-windows-msvc
 
-      - name: Instalator a kontrolni soucet (sha256)
+      # 2.1: vlastni instalator ve vzhledu launcheru - uvnitr je instalator launcheru (NSIS)
+      - name: Instalator launcheru (NSIS) do noveho instalatoru
         working-directory: ${{ env.APP_DIR }}
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
-          $exe = Get-ChildItem src-tauri/target/i686-pc-windows-msvc/release/bundle/nsis/*.exe | Select-Object -First 1
+          $nsis = Get-ChildItem src-tauri/target/i686-pc-windows-msvc/release/bundle/nsis/*.exe | Select-Object -First 1
+          Copy-Item $nsis.FullName release/launcher_nsis.exe
+          "DG_PAYLOAD=$((Resolve-Path release/launcher_nsis.exe).Path)" >> $env:GITHUB_ENV
+
+      - name: Instalace balicku instalatoru
+        working-directory: ${{ env.APP_DIR }}/installer
+        run: npm install
+
+      - name: Sestaveni instalatoru (CZ/EN, vzhled launcheru)
+        working-directory: ${{ env.APP_DIR }}/installer
+        run: npm run tauri build -- --target i686-pc-windows-msvc --no-bundle
+
+      - name: Instalator a kontrolni soucet (sha256)
+        working-directory: ${{ env.APP_DIR }}
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem installer/src-tauri/target/i686-pc-windows-msvc/release/*.exe | Where-Object { $_.Name -like 'dreamgaming-setup*' } | Select-Object -First 1
+          if (-not $exe) { throw "Instalator se nesestavil (dreamgaming-setup.exe chybi)." }
           Copy-Item $exe.FullName release/DreamGaming_Launcher_setup.exe
           $sha = (Get-FileHash release/DreamGaming_Launcher_setup.exe -Algorithm SHA256).Hash.ToLower()
           Set-Content -Path release/sha256.txt -Value $sha -NoNewline
