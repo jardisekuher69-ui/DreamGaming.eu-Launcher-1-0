@@ -1,0 +1,14 @@
+{
+  "_info": "Co se pribali do instalatoru launcheru: jen SA-MP klient a open.mp klient (hra zustava originalni, bez modu a CLEO).",
+  "samp": {
+    "url": "https://assets.open.mp/samp_clients.7z",
+    "md5": "5572377f1c6f9fbcb673a8cf26c19984",
+    "version": "0.3.7-R5",
+    "samp_dll_md5": "5ba5f0be7af99dfd03fb39e88a970a2b"
+  },
+  "omp": {
+    "api": "https://api.open.mp/launcher"
+  },
+  "base": [],
+  "mods": []
+}

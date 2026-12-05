@@ -1,0 +1,27 @@
+{
+ "launcher": {
+  "version": "2.1.0",
+  "download": "https://github.com/jardisekuher69-ui/DreamGaming.eu-Launcher-1-0/releases/latest/download/DreamGaming_Launcher_setup.exe",
+  "sha256": "DOPLNIT_PO_SESTAVENI"
+ },
+ "server": {
+  "name": "DreamGaming.eu",
+  "address": "play.dreamgaming.eu:8888",
+  "web": "https://dreamgaming.eu"
+ },
+ "season": {
+  "winter_from": "12-01",
+  "winter_to": "02-28",
+  "force": ""
+ },
+ "base": [],
+ "mods": [],
+ "links": {
+  "web": "https://dreamgaming.eu",
+  "vip": "https://dreamgaming.eu/obchod",
+  "discord": "https://discord.com/invite/9kMmXTMC2b",
+  "youtube": "https://www.youtube.com/@DreamgamingEu",
+  "instagram": "https://www.instagram.com/dreamgaming.eu/",
+  "facebook": "https://www.facebook.com/dreamgamingportal/"
+ }
+}
