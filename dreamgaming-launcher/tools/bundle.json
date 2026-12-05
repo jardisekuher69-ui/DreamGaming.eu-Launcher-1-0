@@ -17,7 +17,8 @@
       "tag": "v4.4.4",
       "asset": ".zip",
       "root_file": "cleo.asi",
-      "required": true
+      "required": true,
+      "url": "https://github.com/cleolibrary/CLEO4/releases/download/v4.4.4/CLEO4.zip"
     },
     {
       "id": "modloader",
@@ -26,7 +27,8 @@
       "tag": "v0.3.7",
       "asset": ".zip",
       "root_file": "modloader.asi",
-      "required": true
+      "required": true,
+      "url": "https://github.com/thelink2012/modloader/releases/download/v0.3.7/modloader.zip"
     }
   ],
   "mods": [
