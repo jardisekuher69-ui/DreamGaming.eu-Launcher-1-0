@@ -16,11 +16,21 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: dreamgaming-launcher
     steps:
       - uses: actions/checkout@v4
+
+      # slozku launcheru najde samo (podle src-tauri/tauri.conf.json), at je v repozitari kdekoli
+      - name: Hledani slozky launcheru
+        shell: pwsh
+        run: |
+          $conf = Get-ChildItem -Recurse -Filter tauri.conf.json -File | Where-Object { $_.Directory.Name -eq 'src-tauri' -and $_.FullName -notmatch 'node_modules|target' } | Select-Object -First 1
+          if (-not $conf) { throw "V repozitari neni slozka launcheru (src-tauri/tauri.conf.json chybi) - nahraj obsah zipu znovu." }
+          $dir = Resolve-Path -Relative $conf.Directory.Parent.FullName
+          $dir = $dir -replace '^\.[\\/]', '' -replace '\\', '/'
+          if ($dir -eq '.' -or $dir -eq '') { $dir = '.' }
+          if (-not (Test-Path "$dir/tools/prepare-bundle.ps1")) { throw "Ve slozce $dir chybi tools/prepare-bundle.ps1 - nahraj i slozku tools ze zipu." }
+          "APP_DIR=$dir" >> $env:GITHUB_ENV
+          "Slozka launcheru: $dir"
 
       - uses: actions/setup-node@v4
         with:
@@ -33,19 +43,23 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: dreamgaming-launcher/src-tauri
+          workspaces: ${{ env.APP_DIR }}/src-tauri
 
       - name: Soubory do instalatoru (SA-MP a open.mp klient)
+        working-directory: ${{ env.APP_DIR }}
         shell: pwsh
         run: ./tools/prepare-bundle.ps1
 
       - name: Instalace balicku
+        working-directory: ${{ env.APP_DIR }}
         run: npm install
 
       - name: Sestaveni
+        working-directory: ${{ env.APP_DIR }}
         run: npm run tauri build -- --target i686-pc-windows-msvc
 
       - name: Instalator a kontrolni soucet (sha256)
+        working-directory: ${{ env.APP_DIR }}
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
@@ -63,8 +77,8 @@ jobs:
         with:
           name: DreamGaming-Launcher-setup
           path: |
-            dreamgaming-launcher/release/DreamGaming_Launcher_setup.exe
-            dreamgaming-launcher/release/sha256.txt
+            ${{ env.APP_DIR }}/release/DreamGaming_Launcher_setup.exe
+            ${{ env.APP_DIR }}/release/sha256.txt
 
       - name: Zverejneni v Releases (jen pro tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -72,6 +86,5 @@ jobs:
         with:
           name: DreamGaming Launcher ${{ github.ref_name }}
           files: |
-            dreamgaming-launcher/release/DreamGaming_Launcher_setup.exe
-            dreamgaming-launcher/release/sha256.txt
-
+            ${{ env.APP_DIR }}/release/DreamGaming_Launcher_setup.exe
+            ${{ env.APP_DIR }}/release/sha256.txt
