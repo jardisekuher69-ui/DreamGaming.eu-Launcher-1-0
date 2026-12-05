@@ -15,6 +15,19 @@ a klikne na **Hrát**. SA-MP klient i open.mp klient jsou přímo v instalátoru
   stáhne nový instalátor, ověří jeho sha256 a spustí ho. Stahovat smí jen z GitHubu DreamGaming nebo z dreamgaming.eu.
 - Zimní mód, CLEO a Mod Loader jsou pryč; odkazy YouTube, Instagram, Facebook, Discord a obchod.
 
+### Instalátor a odinstalace ve vzhledu launcheru (složka `installer/`)
+
+- Vlastní instalátor 1:1 jako launcher: menu s kroky (Vítej → Složka instalace → Instalace → Hotovo),
+  přepínač **CZ / EN**, výběr složky, zástupce na ploše, „Díky za stažení!“ a tlačítko Spustit launcher.
+- Zvolený jazyk se nastaví i v launcheru. Když už je launcher nainstalovaný, instalátor nabídne **Aktualizovat**
+  do stejné složky (nastavení zůstane).
+- Uvnitř je zabalený původní instalátor launcheru (NSIS), který se spustí na pozadí bez oken – díky tomu funguje
+  zápis do „Aplikací“ ve Windows, zástupce v nabídce Start i automatické aktualizace.
+- **Odinstalace** (Windows → Aplikace → DreamGaming Launcher → Odinstalovat) má stejný vzhled: potvrzení
+  s volbou „Ponechat nastavení“, průběh a poděkování s tlačítkem na Discord. Hra GTA ani SA-MP se nemaže.
+- Na GitHubu se sestaví nejdřív launcher, pak instalátor. Do Releases jde jen nový instalátor
+  `DreamGaming_Launcher_setup.exe`.
+
 ## Co je nového ve 2.0
 
 - Nový vzhled: menu vlevo, „Naposledy hráno“ s tlačítkem Hrát, 4 aktuální novinky, tmavá lišta dole, logo DG.
@@ -74,8 +87,9 @@ Launcher je ztmaví pod obsahem. Bez nich je pozadí jednobarevné.
 
 ## 6. Vydání nové verze (automatická aktualizace)
 
-1. Zvyš verzi na třech místech: `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`
-   a `LAUNCHER_VERSION` v `src/config.ts` (např. `2.2.0`).
+1. Zvyš verzi (např. na `2.2.0`) v: `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`,
+   `LAUNCHER_VERSION` v `src/config.ts` a u instalátoru v `installer/package.json`,
+   `installer/src-tauri/tauri.conf.json`, `installer/src-tauri/Cargo.toml`.
 2. Nahraj změny na GitHub.
 3. Na GitHubu: **Releases → Draft a new release → Choose a tag** → napiš `v2.2.0` → *Create new tag* →
    **Publish release**. Tím se spustí sestavení a za ~15 minut se do releasu sám přidá
@@ -86,3 +100,19 @@ Launcher je ztmaví pod obsahem. Bez nich je pozadí jednobarevné.
 
 Pořadí je důležité: `launcher.json` na webu měň až když je release hotový. Bez platného `sha256`
 launcher nic sám neinstaluje – jen otevře odkaz ke stažení v prohlížeči.
+
+## 7. Přímé odkazy
+
+| Co | Odkaz |
+|---|---|
+| Repozitář | https://github.com/jardisekuher69-ui/DreamGaming.eu-Launcher-1-0 |
+| Složka instalátoru | https://github.com/jardisekuher69-ui/DreamGaming.eu-Launcher-1-0/tree/main/installer |
+| Nahrát soubory | https://github.com/jardisekuher69-ui/DreamGaming.eu-Launcher-1-0/upload/main |
+| Upravit workflow | https://github.com/jardisekuher69-ui/DreamGaming.eu-Launcher-1-0/edit/main/.github/workflows/build.yml |
+| Sestavení (Actions) | https://github.com/jardisekuher69-ui/DreamGaming.eu-Launcher-1-0/actions |
+| Releases | https://github.com/jardisekuher69-ui/DreamGaming.eu-Launcher-1-0/releases |
+| Tagy | https://github.com/jardisekuher69-ui/DreamGaming.eu-Launcher-1-0/tags |
+| Nový release (např. v2.1.0) | https://github.com/jardisekuher69-ui/DreamGaming.eu-Launcher-1-0/releases/new?tag=v2.1.0 |
+| Kontrolní součet poslední verze | https://github.com/jardisekuher69-ui/DreamGaming.eu-Launcher-1-0/releases/latest/download/sha256.txt |
+| Instalátor poslední verze | https://github.com/jardisekuher69-ui/DreamGaming.eu-Launcher-1-0/releases/latest/download/DreamGaming_Launcher_setup.exe |
+| launcher.json na webu | https://dreamgaming.eu/launcher/launcher.json |
